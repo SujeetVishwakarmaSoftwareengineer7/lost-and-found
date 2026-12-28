@@ -1,6 +1,6 @@
 
 import { useMemo, useState, useEffect, useCallback } from 'react'
-import './App.css'
+import './app.css';
 
 import {
   ArrowDownRight, ArrowRight, Check, CheckCircle2,
