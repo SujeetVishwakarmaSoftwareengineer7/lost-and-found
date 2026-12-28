@@ -1,0 +1,104 @@
+# CAMPUS LOST & FOUND — BACKEND ARCHITECTURE & SCRIPT
+
+## 1. SETUP COMMANDS (Terminal mein chalao)
+mkdir lost-and-found-backend
+cd lost-and-found-backend
+npm init -y
+npm install express mongoose dotenv cors helmet bcrypt jsonwebtoken multer cloudinary
+npm install -D nodemon
+
+---
+
+## 2. FOLDER STRUCTURE (Kaunsi File Mein Kya Karna Hai)
+
+lost-and-found-backend/
+├── .env                        # Secret keys (PORT, MONGO_URI, JWT_SECRET, CLOUDINARY_KEYS)
+├── server.js                   # Entry Point: DB connect karke server start karega
+└── src/
+    ├── app.js                  # Express Setup: cors, express.json(), aur main routes
+    ├── config/
+    │   ├── db.js               # MongoDB Atlas connection code
+    │   └── cloudinary.js       # Image upload configuration
+    ├── models/                 # Database Schemas (Data kaisa dikhega)
+    │   ├── user.model.js       # Student / Faculty account details
+    │   ├── item.model.js       # Lost / Found item posts
+    │   └── claim.model.js      # Verification answers & Private Handover Chat messages
+    ├── middlewares/            # Security & Checks
+    │   ├── auth.middleware.js  # JWT token verify karega (bina login post/claim rokne ke liye)
+    │   └── upload.middleware.js# Multer se frontend se aayi photo pakdega
+    ├── controllers/            # Asli Logic (Database se lena-dena)
+    │   ├── auth.controller.js  # Register & Login logic
+    │   ├── item.controller.js  # Get all items, Create item, Mark as Resolved
+    │   └── claim.controller.js # Secret question answer & Handover chat messages
+    └── routes/                 # URL Endpoints (Frontend yahin request bhejega)
+        ├── auth.routes.js      # /api/v1/auth/...
+        ├── item.routes.js      # /api/v1/items/...
+        └── claim.routes.js     # /api/v1/claims/...
+
+---
+
+## 3. DATABASE SCHEMAS (Models Mein Kya Fields Honge)
+
+### A. User Model (`src/models/user.model.js`)
+- `name`: String (Required) -> e.g., "Rahul Verma"
+- `rollNo`: String (Required, Unique) -> e.g., "BCA2024-42" (College Exclusivity ke liye)
+- `email`: String (Required, Unique)
+- `password`: String (Required -> bcrypt se hash karke save karna hai)
+- `role`: String (Enum: ['student', 'faculty'], default: 'student')
+
+### B. Item Model (`src/models/item.model.js`)
+- `type`: String (Enum: ['LOST', 'FOUND'], Required)
+- `title`: String (Required) -> e.g., "Boat Airdopes"
+- `category`: String (Required) -> e.g., "Electronics", "ID & Docs"
+- `location`: String (Required) -> e.g., "Main Canteen"
+- `image`: String -> Cloudinary URL
+- `secretQuestion`: String -> e.g., "Cover par kaunsa sticker hai?"
+- `status`: String (Enum: ['OPEN', 'RESOLVED'], default: 'OPEN')
+- `postedBy`: ObjectId (Ref: 'User') -> Kisne post kiya
+
+### C. Claim & Handover Chat Model (`src/models/claim.model.js`)
+- `itemId`: ObjectId (Ref: 'Item')
+- `claimantId`: ObjectId (Ref: 'User') -> Jo claim kar raha hai
+- `verificationAnswer`: String -> Secret question ka jawab
+- `messages`: Array of Objects -> `[ { senderId, text, createdAt } ]` (Bina phone number ke chat ke liye)
+
+---
+
+## 4. EXACT API ENDPOINTS (Jo Frontend Se Connect Honge)
+
+### Auth APIs (`auth.routes.js`)
+1. `POST /api/v1/auth/register`
+   - Input: `{ name, rollNo, email, password, role }`
+   - Kaam: Check karo rollNo/email duplicate na ho -> password hash karo -> user save karo -> JWT token return karo.
+2. `POST /api/v1/auth/login`
+   - Input: `{ email, password }`
+   - Kaam: User dhundo -> `bcrypt.compare` se password check karo -> JWT token return karo.
+
+### Item APIs (`item.routes.js`)
+3. `GET /api/v1/items`
+   - Query Params: `?type=LOST&search=charger`
+   - Kaam: Saare `OPEN` items fetch karo (latest pehle) aur `postedBy` ka naam/role populate karke bhejo.
+4. `POST /api/v1/items` (Protected: Login zaroori)
+   - Input (FormData): `{ type, title, category, location, secretQuestion, image }`
+   - Kaam: Photo Cloudinary par upload karo -> MongoDB mein item save karo -> Response bhejo.
+5. `PATCH /api/v1/items/:id/resolve` (Protected: Sirf post owner)
+   - Kaam: Jab samaan wapas mil jaye, toh item ka status `'RESOLVED'` kar do.
+
+### Claim & Handover Chat APIs (`claim.routes.js`)
+6. `POST /api/v1/claims/:itemId` (Protected: Login zaroori)
+   - Input: `{ answer }`
+   - Kaam: Naya claim thread banao aur item owner ko notification/alert state dikhao.
+7. `POST /api/v1/claims/:claimId/message` (Protected: Login zaroori)
+   - Input: `{ text }`
+   - Kaam: Handover chat array mein naya message push karo ("Meet at Canteen 4 PM").
+8. `GET /api/v1/claims/:claimId` (Protected: Login zaroori)
+   - Kaam: Us item ki poori handover chat history fetch karo.
+
+---
+
+## 5. EXECUTION ORDER (Kis Order Mein Code Likhna Hai)
+- **Step 1:** `server.js`, `app.js`, aur `config/db.js` bana kar server aur MongoDB connect karo.
+- **Step 2:** `user.model.js` aur `auth.controller.js` bana kar Postman par Register/Login test karo.
+- **Step 3:** `auth.middleware.js` banao jo `Authorization: Bearer <token>` check kare.
+- **Step 4:** `item.model.js` aur `item.controller.js` bana kar Items create aur fetch karo.
+- **Step 5:** `claim.model.js` bana kar Handover Chat APIs jodo, aur React frontend ke buttons ko in APIs se connect kar do!

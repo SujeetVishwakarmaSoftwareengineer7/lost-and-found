@@ -1,0 +1,12 @@
+Loast-&-Found/
+├── frontend/          <-- Aapka React + Tailwind UI (Abhi ban raha hai)
+└── backend/           <-- Aapka Express + MongoDB Backend (Iske baad banega)
+    ├── .env
+    ├── server.js
+    └── src/
+        ├── app.js
+        ├── config/
+        ├── models/       (User, Item, Claim)
+        ├── middlewares/  (Auth JWT, Multer upload)
+        ├── controllers/  (Register/Login, Items CRUD, Handover Chat)
+        └── routes/
