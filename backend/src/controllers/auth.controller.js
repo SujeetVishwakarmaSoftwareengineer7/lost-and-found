@@ -116,12 +116,13 @@ async function loginUser(req, res) {
         );
 
         // 5. Set cookie
-        res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 10 * 24 * 60 * 60 * 1000
-        });
+       res.cookie("token", token, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "none",
+    maxAge: 10 * 24 * 60 * 60 * 1000,
+    path: "/"
+});
 
         // 6. Send response
         return res.status(200).json({
