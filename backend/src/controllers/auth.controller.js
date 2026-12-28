@@ -48,11 +48,12 @@ async function registeruser(req, res) {
 
         // 6. Set cookie
         res.cookie("token", token, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
-            maxAge: 10 * 24 * 60 * 60 * 1000
-        });
+    httpOnly: true,
+    secure: true,
+    sameSite: "none",
+    maxAge: 10 * 24 * 60 * 60 * 1000,
+    path: "/"
+});
 
         // 7. Send response
         return res.status(201).json({
@@ -175,23 +176,24 @@ async function getme(req, res)  {
 
 // LOGOUT controllers 
 async function logout(req, res) {
-    
     try {
         res.clearCookie("token", {
             httpOnly: true,
-            secure: process.env.NODE_ENV === "production",
-            sameSite: "lax",
+            secure: true,
+            sameSite: "none",
             path: "/"
-        })
-        res.status(201).json({
-            success: "true",
-            message:"logout successfully"
-        })
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Logout successfully"
+        });
+
     } catch (error) {
-        res.status(500({
-            success: "false",
-            message:" internal server eror"
-        }))
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
     }
 }
 
