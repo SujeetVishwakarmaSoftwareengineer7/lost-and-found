@@ -1,6 +1,6 @@
 
 import { useMemo, useState, useEffect, useCallback } from 'react'
-import './app.css';
+import './app.css'
 
 import {
   ArrowDownRight, ArrowRight, Check, CheckCircle2,
@@ -9,12 +9,18 @@ import {
   CheckCircle, RefreshCw, Inbox, Send, LockKeyhole
 } from 'lucide-react'
 
-const API_URL = 'http://localhost:3000/api/auth'
-const CLAIM_URL = 'http://localhost:3000/api/claims'
+// ==========================================
+// PRODUCTION API CONFIGURATION
+// ==========================================
 
-// =========================
+const BASE_URL = 'https://lost-and-found-2-4iov.onrender.com'
+
+const API_URL = `${BASE_URL}/api/auth`
+const CLAIM_URL = `${BASE_URL}/api/claims`
+
+// ==========================================
 // HELPERS
-// =========================
+// ==========================================
 
 function getUserId(user) {
   return user?._id || user?.id || ''
@@ -40,26 +46,30 @@ function formatItem(item) {
 
 async function apiRequest(url, options = {}) {
   const response = await fetch(url, {
-    credentials: 'include',
     ...options,
+    credentials: 'include',
     headers: {
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
       ...options.headers
     }
   })
 
-  const data = await response.json()
+  const contentType = response.headers.get('content-type') || ''
+
+  const data = contentType.includes('application/json')
+    ? await response.json()
+    : { message: await response.text() }
 
   if (!response.ok) {
-    throw new Error(data.message || 'Something went wrong')
+    throw new Error(data.message || `Request failed: ${response.status}`)
   }
 
   return data
 }
 
-// =========================
+// ==========================================
 // ICON
-// =========================
+// ==========================================
 
 function Icon({ icon: IconComponent, size = 18, ...props }) {
   return (
@@ -72,9 +82,9 @@ function Icon({ icon: IconComponent, size = 18, ...props }) {
   )
 }
 
-// =========================
+// ==========================================
 // MODAL
-// =========================
+// ==========================================
 
 function Modal({ title, eyebrow, onClose, children, wide = false }) {
   return (
@@ -111,9 +121,9 @@ function Modal({ title, eyebrow, onClose, children, wide = false }) {
   )
 }
 
-// =========================
+// ==========================================
 // INPUT FIELD
-// =========================
+// ==========================================
 
 function Field({ label, ...props }) {
   return (
@@ -124,9 +134,9 @@ function Field({ label, ...props }) {
   )
 }
 
-// =========================
+// ==========================================
 // ITEM CARD
-// =========================
+// ==========================================
 
 function ItemCard({
   item,
@@ -225,9 +235,9 @@ function ItemCard({
   )
 }
 
-// =========================
+// ==========================================
 // CLAIM REQUEST CARD
-// =========================
+// ==========================================
 
 function ClaimCard({ claim, onUpdate, updating }) {
   const itemTitle = claim.item?.title || 'Unknown item'
@@ -314,13 +324,11 @@ function ClaimCard({ claim, onUpdate, updating }) {
   )
 }
 
-// =========================
+// ==========================================
 // MAIN APP
-// =========================
+// ==========================================
 
 function App() {
-
-  // STATES
 
   const [items, setItems] = useState([])
   const [activeFilter, setActiveFilter] = useState('All')
@@ -351,13 +359,17 @@ function App() {
 
   function showNotice(message) {
     setNotice(message)
+  }
 
-    window.clearTimeout(window.noticeTimer)
+  useEffect(() => {
+    if (!notice) return
 
-    window.noticeTimer = window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setNotice('')
     }, 3200)
-  }
+
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
   // FETCH ITEMS
 
@@ -525,9 +537,7 @@ function App() {
       const photo = formData.get('photo')
 
       if (photo instanceof File && photo.size > 0) {
-        showNotice(
-          'Item posted. Photo upload is not connected yet.'
-        )
+        showNotice('Item posted. Photo upload is not connected yet.')
       }
 
     } catch (error) {
@@ -632,10 +642,7 @@ function App() {
     setClaimsLoading(true)
 
     try {
-      const data = await apiRequest(
-        `${CLAIM_URL}/my-requests`
-      )
-
+      const data = await apiRequest(`${CLAIM_URL}/my-requests`)
       setClaims(data.claims || [])
 
     } catch (error) {
@@ -722,7 +729,9 @@ function App() {
     }
   ]
 
+  // ==========================================
   // UI
+  // ==========================================
 
   return (
     <div className="app">
